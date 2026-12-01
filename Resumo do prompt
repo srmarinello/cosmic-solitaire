@@ -1,0 +1,103 @@
+"Execute os seguintes passos para inicializar o meu projeto:
+1. Clone o template oficial https://github.com dentro desta pasta.
+2. Apague a pasta .git que veio do template.
+3. Inicie um novo repositório com git init, conecte ao meu repositório https://github.com/srmarinello/cosmic-solitaire.git como origin e configure a branch principal como main.
+4. No Cargo.toml, adicione a dependência
+O ambiente foi configurado (template clonado, Git reinicializado na branch main com origin apontando para o seu repositório, rand = "0.8" adicionado ao Cargo.toml e GEMINI.md criado).
+
+Iniciei o cargo check no terminal — ele está baixando e validando o libcosmic e suas dependências em segundo plano. Aguardando a conclusão.
+
+Projeto inicializado com sucesso em /home/silvio/Documentos/Desenvolvimento/cosmic-solitaire:
+
+Template clonado: Clonado https://github.com/pop-os/cosmic-app-template.git diretamente na pasta atual.
+Repositório Git reinicializado: Removida a pasta .git original do template e executado git init -b main com origin configurado para https://github.com/srmarinello/cosmic-solitaire.git.
+Dependências e placeholders do template ajustados:
+Adicionado rand = "0.8" em Cargo.toml.
+Como o template oficial usa placeholders do cargo-generate ({{ ... }} e {% raw %}/{% endraw %}), eles foram preenchidos para cosmic-solitaire para permitir a compilação: Cargo.toml, src/i18n.rs, src/main.rs, src/app.rs, src/config.rs, resources/app.desktop, resources/app.metainfo.xml e cosmic_solitaire.ftl (renomeado de cosmic_app_template.ftl).
+Regras do projeto: Criado GEMINI.md na raiz com as diretrizes solicitadas.
+Validação de compilação: Executado /home/silvio/.cargo/bin/cargo check, concluído com código de saída 0 (Finished dev profile [unoptimized + debuginfo] target(s) in 1m 35s), exibindo apenas o aviso esperado unused dependency rand enquanto rand ainda não é importado em src/.
+"Crie o arquivo src/game.rs com toda a lógica pura do Paciência Klondike (sem dependências de interface gráfica).
+1. Defina as estruturas para Suit (Copas, Ouros, Espadas, Paus), Rank (Ás a Rei), Card (com estado de virada para cima ou para baixo) e GameState.
+2. Implemente o baralho de 52 cartas, embaralhamento usando rand, e a distribuição inicial: 7 colunas no tableau (1 a 7 cartas, apenas a do topo virada para cima), 4 fundações vazias e o restante no estoque.
+3. Implemente as regras e ações: comprar carta do estoque para o descarte (e reciclar o descarte quando o estoque acabar), mover cartas ou sequências entre colunas (cores alternadas e ordem decrescente), mover cartas para as fundações (mesmo naipe e ordem crescente de Ás a Rei) e verificar condição de vitória.
+4. Crie testes unitários completos no próprio src/game.rs cobrindo embaralhamento, compras e movimentos válidos e inválidos.
+5. Conecte o módulo mod game; no src/main.rs (ou src/app.rs) e rode cargo test no terminal até que todos os testes passem sem erros."
+Criei a lógica completa e os testes unitários do Paciência Klondike em src/game.rs e conectei mod game; em src/main.rs.
+
+O comando cargo check && cargo test está em execução em segundo plano (compilando as dependências do libcosmic para a suíte de testes pela primeira vez). Aguardando a conclusão.
+
+Implementei toda a lógica pura do Paciência Klondike em src/game.rs e conectei o módulo em src/main.rs.
+
+O que foi criado
+
+Estruturas de dados em src/game.rs:
+
+Color (Red, Black), Suit (Hearts, Diamonds, Spades, Clubs), Rank (Ace = 1 até King = 13) e Card (suit, rank, face_up).
+MoveError para representar erros de validação de regras e índices.
+GameState contendo stock, waste, foundations: [Vec<Card>; 4], tableau: [Vec<Card>; 7] e moves.
+
+Baralho, embaralhamento e distribuição inicial:
+
+create_deck() gera as 52 cartas únicas viradas para baixo.
+GameState::new() / GameState::new_with_rng() embaralham com rand (SliceRandom::shuffle) e chamam GameState::deal_from_deck().
+Distribui 7 colunas no tableau (1 a 7 cartas, apenas a do topo face_up: true), 4 fundações vazias e as 24 cartas restantes no stock (face_up: false).
+
+Regras e ações:
+
+draw_from_stock(): compra uma carta do stock para o waste virada para cima e, quando o stock acaba, recicla o waste de volta ao stock preservando a ordem original.
+move_tableau_to_tableau(): move cartas ou sequências válidas entre colunas (cores alternadas, ordem decrescente; apenas Reis em colunas vazias) e revela automaticamente a nova carta do topo da coluna de origem.
+move_waste_to_tableau(), move_waste_to_foundation(), move_tableau_to_foundation() e move_foundation_to_tableau(): validam e executam movimentos envolvendo descarte, tableau e fundações (mesmo naipe, ordem crescente de Ás a Rei).
+is_won(): retorna true quando as 4 fundações possuem 13 cartas cada.
+
+Integração e validação:
+
+Adicionado #[allow(dead_code)] mod game; em src/main.rs (para evitar avisos de código não utilizado antes da UI em src/app.rs consumir o módulo).
+Executado /home/silvio/.cargo/bin/cargo check && /home/silvio/.cargo/bin/cargo test com código de saída 0 e sem avisos:
+9 passed; 0 failed; 0 ignored nos testes unitários de game::tests (deck_has_52_unique_cards_face_down, shuffle_and_initial_deal_are_valid, draw_from_stock_and_recycle_waste, tableau_single_and_sequence_moves_and_auto_flip, invalid_tableau_moves_are_rejected, waste_to_tableau_moves, foundation_moves_valid_and_invalid, foundation_to_tableau_move, win_condition_requires_all_four_complete_foundations).
+"Agora conecte o src/game.rs à interface gráfica nativa do COSMIC (src/app.rs), seguindo estritamente as regras do GEMINI.md:
+1. Garanta que a ação de comprar do estoque compre 1 carta por vez.
+2. No header_start ou header_end da barra superior do COSMIC, adicione um botão 'Novo Jogo' e um contador simples de Movimentos.
+3. Desenhe o tabuleiro usando cosmic::widget (row, column, button, container, text):
+• 
+	• Linha superior: Pilha do Estoque à esquerda (clicável para comprar 1 carta ou reciclar), Pilha de Descarte ao lado, um espaço flexível no meio e as 4 Fundações à direita.*
+• 
+	• Linha inferior: As 7 colunas do Tableau lado a lado, exibindo as cartas viradas para baixo (ex: [ ### ]) e as viradas para cima com valor e naipe (ex: A ♥, 10 ♠).*
+4. Implemente a jogabilidade por cliques:
+• 
+	• Clicar em uma carta virada para cima (no descarte ou nas colunas) seleciona essa carta/sequência e destaca a borda.*
+• 
+	• Clicar em seguida em uma coluna ou fundação válida executa o movimento.*
+• 
+	• Adicione um botão ou clique rápido para enviar uma carta válida diretamente para a fundação.*
+5. Exiba uma mensagem ou banner de comemoração na tela quando o jogador vencer a partida.
+6. Rode cargo check para corrigir qualquer erro e depois inicie o jogo com cargo run para eu testar."
+A interface gráfica nativa do COSMIC foi conectada à lógica pura em src/game.rs e o aplicativo está em execução para você testar.
+
+O que foi implementado
+
+Regras isoladas em src/game.rs:
+
+Adicionados find_valid_foundation(), auto_move_waste_to_foundation() e auto_move_tableau_to_foundation() (com teste unitário auto_move_to_foundation_works_for_waste_and_tableau), mantendo toda a regra de envio automático para fundações isolada da UI.
+draw_from_stock() compra exatamente 1 carta por vez do estoque para o descarte e recicla o descarte quando o estoque esvazia.
+
+Interface COSMIC em src/app.rs e src/main.rs:
+
+Barra superior (header_end): Exibe o contador Movimentos: <N>, o botão Novo Jogo e, quando uma carta selecionada pode ir direto para uma fundação, o botão rápido → Fundação.
+Tabuleiro (cosmic::widget::{row, column, button, container, text, space, scrollable}):
+Linha superior: Pilha do estoque clicável à esquerda ([ ### ] com a contagem de cartas restantes ou ↺ Reciclar), descarte ao lado, espaço flexível no meio (space::horizontal()) e as 4 fundações à direita.
+Linha inferior: As 7 colunas do tableau lado a lado, mostrando [ ### ] para cartas viradas para baixo e <Rank> <Naipe> (ex.: A ♥, 10 ♠) com cor vermelha/preta para cartas viradas para cima.
+Jogabilidade por cliques:
+Clicar em uma carta virada para cima (no descarte ou nas colunas) seleciona a carta/sequência e destaca a borda com a cor de destaque do tema COSMIC.
+Clicar em seguida em outra coluna, coluna vazia (K) ou fundação válida executa o movimento.
+Para envio rápido à fundação, você pode clicar uma segunda vez na carta selecionada (no descarte ou no topo da coluna) ou clicar no botão → Fundação na barra superior.
+Vitória: Quando self.game.is_won() é verdadeiro, um banner de comemoração é exibido no topo com a contagem de movimentos e o botão Jogar Novamente.
+
+Validação e execução:
+
+/home/silvio/.cargo/bin/cargo check e /home/silvio/.cargo/bin/cargo test passaram sem avisos (10 passed; 0 failed).
+/home/silvio/.cargo/bin/cargo build compilou o binário com sucesso.
+/home/silvio/.cargo/bin/cargo run foi iniciado em segundo plano e confirmado com status RUNNING (target/debug/cosmic-solitaire).
+
+O processo do cosmic-solitaire iniciado via cargo run foi encerrado após cerca de 29 minutos em execução (código de saída 139, com erro Error trying to flush the wayland display: Broken pipe (os error 32) ao perder a conexão com o display Wayland).
+
+Se precisar que eu ajuste algo na interface/jogabilidade ou inicie o aplicativo novamente, é só avisar.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Cosmic Solitaire
+Comment=Solitaire game for the COSMIC™ desktop
+Type=Application
+Icon=io.github.srmarinello.cosmic-solitaire
+Exec=cosmic-solitaire %F
+Terminal=false
+StartupNotify=true
+Categories=COSMIC
+Keywords=COSMIC
+MimeType=
